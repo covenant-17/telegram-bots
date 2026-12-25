@@ -12,7 +12,8 @@ import org.telegram.telegrambots.meta.api.objects.User;
 
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-
+import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -172,7 +173,7 @@ public class ManagerBot extends TelegramLongPollingBot {
         send(chatId, buildDeadBotAlert(deadApps));
     }
 
-    private void handleRebuild(long chatId, String appName) {
+    private synchronized void handleRebuild(long chatId, String appName) {
         if (!AppRegistry.exists(appName)) {
             send(chatId, unknownApp(appName)); return;
         }
@@ -181,7 +182,9 @@ public class ManagerBot extends TelegramLongPollingBot {
 
         // 1. Synchronize the deployment checkout (or clone if repo not present)
         java.io.File repoDir = new java.io.File(app.repoPath);
-        if (!repoDir.exists()) {
+        boolean cloning = !repoDir.exists();
+        String previousHead = "";
+        if (cloning) {
             if (app.repoUrl == null) {
                 send(chatId, "❌ Repo directory not found: `" + app.repoPath + "`\nNo repoUrl configured — clone manually.");
                 return;
@@ -195,15 +198,25 @@ public class ManagerBot extends TelegramLongPollingBot {
                 send(chatId, "❌ git clone failed:\n```\n" + truncate(clone.combined(), 800) + "\n```");
                 return;
             }
-            send(chatId, "✅ git clone OK");
         } else {
             send(chatId, "📥 Syncing repository…");
+            previousHead = ShellRunner.run("git rev-parse --verify HEAD", app.repoPath).stdout;
             ShellResult sync = ShellRunner.run(repositorySyncCommand(), app.repoPath);
             if (!sync.isSuccess()) {
                 send(chatId, "❌ Repository sync failed:\n```\n" + truncate(sync.combined(), 800) + "\n```");
                 return;
             }
-            send(chatId, "✅ Repository sync OK\n" + truncate(sync.stdout, 200));
+        }
+        Instant syncedAt = Instant.now();
+        Path history = Path.of(HOME, ".local", "state", "manager-bot", app.name + ".last-build");
+        ShellResult log = ShellRunner.run(RebuildInfo.GIT_LOG, app.repoPath);
+        RebuildInfo revision = log.isSuccess() ? RebuildInfo.parse(log.stdout) : null;
+        String syncStatus = cloning ? "✅ git clone OK" : "✅ Repository sync OK";
+        if (revision == null) {
+            send(chatId, syncStatus + "\n⚠️ Git revision unavailable. Build will be unverified.");
+        } else {
+            // Commit subjects can contain arbitrary Telegram Markdown.
+            send(chatId, syncStatus + "\n" + revision.describeSync(syncedAt, previousHead, history), false);
         }
 
         // 2. Pre-build step (e.g. shared-config install)
@@ -227,7 +240,13 @@ public class ManagerBot extends TelegramLongPollingBot {
             send(chatId, "❌ Build failed:\n```\n" + truncate(build.combined(), 1000) + "\n```");
             return;
         }
-        send(chatId, "✅ Build OK");
+        if (revision != null) {
+            ShellResult head = ShellRunner.run("git rev-parse --verify HEAD", app.repoPath);
+            if (!head.isSuccess() || !revision.sha().equals(head.stdout)) {
+                send(chatId, "❌ Cannot confirm the same HEAD after build. JAR not copied. Retry /rebuild.");
+                return;
+            }
+        }
 
         // 4. Copy jar to deploy location
         ShellResult copyResult = copyJar(app, buildDir);
@@ -235,6 +254,7 @@ public class ManagerBot extends TelegramLongPollingBot {
             send(chatId, "❌ Copy jar failed:\n```\n" + truncate(copyResult.combined(), 800) + "\n```");
             return;
         }
+        send(chatId, RebuildInfo.recordCopy(app.name, revision, Instant.now(), history), false);
 
         // 5. Restart (self-rebuild: launch new process first, then exit)
         if (app.name.equals("manager-bot")) {
@@ -552,11 +572,15 @@ public class ManagerBot extends TelegramLongPollingBot {
     }
 
     private void send(long chatId, String text) {
+        send(chatId, text, true);
+    }
+
+    private void send(long chatId, String text, boolean markdown) {
         try {
             SendMessage msg = new SendMessage();
             msg.setChatId(String.valueOf(chatId));
             msg.setText(text);
-            msg.setParseMode("Markdown");
+            if (markdown) msg.setParseMode("Markdown");
             execute(msg);
         } catch (Exception e) {
             logger.error("Failed to send message: {}", e.getMessage());
