@@ -16,6 +16,14 @@ class FileNameSanitizerTest {
     }
 
     @Test
+    void testSanitizeRemovesCurlyBracesAndKeepsWordsSeparate() {
+        assertEquals("Sexyback ~ Justin Timberlake Slowed Reverbed",
+                FileNameSanitizer.sanitize("sexyback ~ justin timberlake {slowed/reverbed}.mp3"));
+        assertEquals("Artist Live Track", FileNameSanitizer.sanitize("Artist{live}Track.mp3"));
+        assertEquals("Artist Track", FileNameSanitizer.sanitize("Artist{}Track.mp3"));
+    }
+
+    @Test
     void testSanitizeRemovesNewDarkwaveSingleTag() {
         assertEquals("Nnhmn Cold Like Steel",
                 FileNameSanitizer.sanitize("NNHMN - Cold like Steel (Official Audio) new darkwave single"));
