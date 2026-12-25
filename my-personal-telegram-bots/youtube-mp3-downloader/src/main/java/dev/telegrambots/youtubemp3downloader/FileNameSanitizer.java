@@ -82,6 +82,8 @@ public class FileNameSanitizer {
         rules.put(Pattern.compile("\\)", Pattern.CASE_INSENSITIVE), "");
         rules.put(Pattern.compile("[{}]"), " ");
         rules.put(Pattern.compile(","), "");
+        // Join stylized names like Dead//Betty before stripping genre suffixes.
+        rules.put(Pattern.compile("(?<=[\\p{L}\\p{N}])//(?=[\\p{L}\\p{N}])"), "");
         rules.put(Pattern.compile("\\s*//.*"), ""); // Remove genre tags like "// Darkwave, Coldwave"
         rules.put(Pattern.compile("\\s+/\\s+[^/]*/.*"), ""); // Remove multi-slash genre tags like "/ Post-Punk Phonk / Phonk-Wave"
         rules.put(Pattern.compile("/"), " ");

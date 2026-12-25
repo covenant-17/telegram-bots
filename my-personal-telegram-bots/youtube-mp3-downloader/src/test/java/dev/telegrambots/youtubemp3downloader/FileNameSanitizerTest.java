@@ -16,6 +16,20 @@ class FileNameSanitizerTest {
     }
 
     @Test
+    void testInlineDoubleSlashKeepsTheTitleWithoutDuplicatingTheChannel() {
+        String title = FileNameSanitizer.sanitize("Dead//Betty - Bloodlust (Lyric video).mp3");
+        assertEquals("Deadbetty Bloodlust", FileNameSanitizer.composeFileName("Deadbetty", title));
+        assertEquals("Deadbetty", FileNameSanitizer.sanitize("Dead//Betty"));
+        assertEquals("Тест42 Трек", FileNameSanitizer.sanitize("Тест//42 - Трек.mp3"));
+    }
+
+    @Test
+    void testDoubleSlashStillRemovesGenreSuffixes() {
+        assertEquals("Artist Track", FileNameSanitizer.sanitize("Artist - Track // Darkwave, Coldwave.mp3"));
+        assertEquals("Deadbetty Bloodlust", FileNameSanitizer.sanitize("Dead//Betty - Bloodlust // Coldwave.mp3"));
+    }
+
+    @Test
     void testSanitizeRemovesCurlyBracesAndKeepsWordsSeparate() {
         assertEquals("Sexyback ~ Justin Timberlake Slowed Reverbed",
                 FileNameSanitizer.sanitize("sexyback ~ justin timberlake {slowed/reverbed}.mp3"));
