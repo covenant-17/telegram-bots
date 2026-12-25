@@ -49,6 +49,8 @@ public class FileNameSanitizer {
         rules.put(Pattern.compile("(&#39)|(#39)|(39;)|(39)"), "'");
         rules.put(Pattern.compile("\\(Official Music Video\\)", Pattern.CASE_INSENSITIVE), "");
         rules.put(Pattern.compile("\\(lyric video\\)", Pattern.CASE_INSENSITIVE), "");
+        rules.put(Pattern.compile("\\bmusic\\s+and\\s+lyrics?\\b", Pattern.CASE_INSENSITIVE), " ");
+        rules.put(Pattern.compile("\\bvisualizer\\b", Pattern.CASE_INSENSITIVE), " ");
         rules.put(Pattern.compile("official", Pattern.CASE_INSENSITIVE), "");
         rules.put(Pattern.compile("music", Pattern.CASE_INSENSITIVE), "");
         rules.put(Pattern.compile("video", Pattern.CASE_INSENSITIVE), "");

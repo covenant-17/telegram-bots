@@ -16,6 +16,22 @@ class FileNameSanitizerTest {
     }
 
     @Test
+    void testMusicAndLyricsTagDoesNotLeaveAndBehind() {
+        String title = FileNameSanitizer.sanitize("waitingforyou (music and lyrics).mp3");
+        assertEquals("Throwing Distance - Waitingforyou", FileNameSanitizer.composeFileName("Throwing Distance", title));
+        assertEquals("You And Me", FileNameSanitizer.sanitize("You And Me (Music  AND Lyrics)"));
+        assertEquals("And", FileNameSanitizer.sanitize("And.mp3"));
+    }
+
+    @Test
+    void testVisualizerIsRemovedOnlyAsAWholeWord() {
+        String title = FileNameSanitizer.sanitize("Ally Nicholas - \"Red\" (Official Lyric Visualizer).mp3");
+        assertEquals("Ally Nicholas Red", FileNameSanitizer.composeFileName("Ally Nicholas", title));
+        assertEquals("Track", FileNameSanitizer.sanitize("Track VISUALIZER.mp3"));
+        assertEquals("Visualizers", FileNameSanitizer.sanitize("Visualizers.mp3"));
+    }
+
+    @Test
     void testInlineDoubleSlashKeepsTheTitleWithoutDuplicatingTheChannel() {
         String title = FileNameSanitizer.sanitize("Dead//Betty - Bloodlust (Lyric video).mp3");
         assertEquals("Deadbetty Bloodlust", FileNameSanitizer.composeFileName("Deadbetty", title));
