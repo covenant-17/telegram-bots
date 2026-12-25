@@ -13,7 +13,7 @@ record RebuildInfo(String sha, Instant committedAt, String subject) {
     static final String GIT_LOG = "git log -1 --no-show-signature --format='%H %ct %s' HEAD";
     private static final Pattern SHA = Pattern.compile("[0-9a-f]{40}(?:[0-9a-f]{24})?");
     private static final DateTimeFormatter TIME = DateTimeFormatter
-            .ofPattern("dd/MM/uuuu HH:mm:ss XXX").withZone(ZoneId.of("Europe/Kyiv"));
+            .ofPattern("dd/MM/uuuu HH:mm:ss").withZone(ZoneId.of("Europe/Kyiv"));
 
     static RebuildInfo parse(String output) {
         String[] fields = output.split(" ", 3);

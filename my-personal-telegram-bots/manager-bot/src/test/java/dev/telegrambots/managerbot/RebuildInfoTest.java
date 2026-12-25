@@ -22,9 +22,9 @@ class RebuildInfoTest {
     void syncShowsCommitterTimeAndSyncTimeSeparately() {
         String message = REVISION.describeSync(SYNC, OLD, state.resolve("app"));
         assertEquals("""
-                📥 Synced: 25/12/2026 02:47:23 +02:00
+                📥 Synced: 25/12/2026 02:47:23
                 HEAD: 62b7843 → ea16bfc
-                🕒 Commit: 25/12/2026 02:45:48 +02:00
+                🕒 Commit: 25/12/2026 02:45:48
                 Fix [title] *a_b*
                 📦 Last /rebuild: unknown""", message);
     }
@@ -42,10 +42,10 @@ class RebuildInfoTest {
         assertTrue(before.contains("Different commit"));
         assertTrue(REVISION.describeSync(SYNC, HEAD, other).contains("Already built this commit"));
 
-        assertEquals("✅ Build OK · downloader · ea16bfc\n📦 JAR copied: 25/12/2026 02:47:38 +02:00",
+        assertEquals("✅ Build OK · downloader · ea16bfc\n📦 JAR copied: 25/12/2026 02:47:38",
                 RebuildInfo.recordCopy("downloader", REVISION, copied, app));
         String after = REVISION.describeSync(SYNC.plusSeconds(60), HEAD, app);
-        assertTrue(after.contains("Last /rebuild: ea16bfc · 25/12/2026 02:47:38 +02:00"));
+        assertTrue(after.contains("Last /rebuild: ea16bfc · 25/12/2026 02:47:38\n"));
         assertTrue(after.contains("Already built this commit"));
     }
 
